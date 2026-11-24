@@ -85,6 +85,30 @@ namespace DeadLineBetter.Domain.Entities.Groups
       _memberships.Remove(membership);
     }
 
+    public GroupLeaveResult Leave(Guid userId, bool confirmGroupDeletion = false)
+    {
+      var membership = FindMembership(userId);
+
+      if (membership.Role == GroupRole.Organizer)
+      {
+        if (_memberships.Count > 1)
+        {
+          throw new InvalidOperationException("The organizer must transfer the organizer role to another group member before leaving the group");
+        }
+
+        if (!confirmGroupDeletion)
+        {
+          throw new InvalidOperationException("The last member leaving the group causes the group to be deleted, which must be explicitly confirmed");
+        }
+
+        return GroupLeaveResult.GroupMustBeDeleted;
+      }
+
+      _memberships.Remove(membership);
+
+      return GroupLeaveResult.MemberLeft;
+    }
+
     public void TransferOrganizerRole(Guid currentOrganizerId, Guid newOrganizerId)
     {
       var currentOrganizerMembership = FindMembership(currentOrganizerId);
