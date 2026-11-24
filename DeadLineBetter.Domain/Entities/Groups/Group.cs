@@ -1,5 +1,4 @@
 ﻿using DeadLineBetter.Domain.Enums;
-using System.Data;
 
 namespace DeadLineBetter.Domain.Entities.Groups
 {
@@ -112,7 +111,7 @@ namespace DeadLineBetter.Domain.Entities.Groups
         throw new ArgumentException("The User ID for membership lookup cannot be empty", nameof(userId));
       }
 
-      return _memberships.SingleOrDefault(membership => membership.UserId == userId) ?? throw new ArgumentNullException("The provided user is not a member of the group");
+      return _memberships.SingleOrDefault(membership => membership.UserId == userId) ?? throw new InvalidOperationException("The provided user is not a member of the group");
     }
 
     private static string ValidateName(string name)

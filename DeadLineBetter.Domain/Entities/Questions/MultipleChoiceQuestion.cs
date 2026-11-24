@@ -6,9 +6,11 @@
     public Guid? CorrectAnswerOptionId { get; private set; }
     private readonly List<AnswerOption> _answerOptions = [];
 
+    private MultipleChoiceQuestion() { }
+
     private MultipleChoiceQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc) : base(id, groupId, creatorUserId, questionText, deadlineInUtc) { }
 
-    public MultipleChoiceQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, IEnumerable<string> answerOptions)
+    public static MultipleChoiceQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, IEnumerable<string> answerOptions)
     {
       ArgumentNullException.ThrowIfNull(answerOptions);
 
@@ -50,6 +52,11 @@
 
       var matchingOption = _answerOptions.FirstOrDefault(answerOption => answerOption.Id == answerOptionId) ?? throw new InvalidOperationException("An answer option with the provided ID has not been found");
 
+      if (_answerOptions.Any(option => option.Id != answerOptionId && string.Equals(option.Text, newAnswerText.Trim(), StringComparison.OrdinalIgnoreCase)))
+      {
+        throw new ArgumentException("An answer option with this text already exists", nameof(newAnswerText));
+      }
+
       matchingOption.ChangeText(newAnswerText);
     }
 
@@ -73,6 +80,8 @@
     }
     public void Resolve(Guid correctAnswerOptionId)
     {
+      EnsureCanBeResolved();
+
       var matchingOption = _answerOptions.FirstOrDefault(answerOption => answerOption.Id == correctAnswerOptionId) ?? throw new InvalidOperationException("An answer option with the provided ID has not been found");
 
       CorrectAnswerOptionId = correctAnswerOptionId;
@@ -83,6 +92,13 @@
       if (hasPredictions) throw new InvalidOperationException("Answer options cannot be modified if predictions were already submitted");
 
       if (DateTimeOffset.UtcNow >= DeadlineInUtc) throw new InvalidOperationException("Answer options cannot be modified after the prediction submission deadline has passed");
+    }
+    private void EnsureNewAnswerOptionIsUnique(string answerOption)
+    {
+      if (_answerOptions.Any(option => string.Equals(option.Text, answerOption.Trim(), StringComparison.OrdinalIgnoreCase)))
+      {
+        throw new ArgumentException("An answer option with this text already exists", nameof(answerOption));
+      }
     }
 
     private static void EnsureInitialAnswerOptionCountAndUniqueness(IReadOnlyCollection<string> answerOptions)
@@ -110,14 +126,6 @@
       if (string.IsNullOrWhiteSpace(answerOptionText))
       {
         throw new ArgumentException("Answer option cannot be empty or white-space only", nameof(answerOptionText));
-      }
-    }
-
-    private void EnsureNewAnswerOptionIsUnique(string answerOption)
-    {
-      if (_answerOptions.Any(option => string.Equals(option.Text, answerOption.Trim(), StringComparison.OrdinalIgnoreCase)))
-      {
-        throw new ArgumentException("An answer option with this text already exists", nameof(answerOption));
       }
     }
   }

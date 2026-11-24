@@ -9,7 +9,7 @@
     public DateTimeOffset DeadlineInUtc { get; private set; }
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
-    private Question() { }
+    protected Question() { }
 
     internal Question(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc)
     {
@@ -59,6 +59,14 @@
       if (hasPredictions) throw new InvalidOperationException("Questions with predictions cannot be deleted.");
 
       if (DateTimeOffset.UtcNow >= DeadlineInUtc) throw new InvalidOperationException("Questions cannot be deleted after their deadline.");
+    }
+
+    protected void EnsureCanBeResolved()
+    {
+      if (DateTimeOffset.UtcNow < DeadlineInUtc)
+      {
+        throw new InvalidOperationException("Questions can only be resolved after their deadline.");
+      }
     }
 
     private void ValidateAndSetDeadlineAndCreationTimes(DateTimeOffset deadlineInUtc)

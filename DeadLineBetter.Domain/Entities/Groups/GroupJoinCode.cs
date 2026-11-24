@@ -16,6 +16,9 @@
         throw new ArgumentException("Group ID cannot be empty", nameof(groupId));
       }
 
+      ArgumentException.ThrowIfNullOrWhiteSpace(codeHash);
+      ArgumentException.ThrowIfNullOrWhiteSpace(encryptedCode);
+
       GroupId = groupId;
       CodeHash = codeHash;
       EncryptedCode = encryptedCode;
