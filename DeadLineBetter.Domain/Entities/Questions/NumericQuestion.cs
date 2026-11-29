@@ -1,10 +1,9 @@
-﻿using System.Globalization;
-
-namespace DeadLineBetter.Domain.Entities.Questions
+﻿namespace DeadLineBetter.Domain.Entities.Questions
 {
   public sealed class NumericQuestion : Question
   {
     public decimal? CorrectAnswer { get; private set; }
+    public override bool IsResolved => CorrectAnswer.HasValue;
 
     private NumericQuestion() { }
 

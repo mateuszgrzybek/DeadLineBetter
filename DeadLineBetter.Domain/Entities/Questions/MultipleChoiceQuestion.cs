@@ -4,6 +4,10 @@
   {
     public IReadOnlyCollection<AnswerOption> AnswerOptions => _answerOptions.AsReadOnly();
     public Guid? CorrectAnswerOptionId { get; private set; }
+    public override bool IsResolved => CorrectAnswerOptionId.HasValue;
+    private const int MinAnswerOptionCount = 2;
+
+    private const int MaxAnswerOptionCount = 4;
     private readonly List<AnswerOption> _answerOptions = [];
 
     private MultipleChoiceQuestion() { }
@@ -20,28 +24,34 @@
 
       var questionId = Guid.NewGuid();
 
-      var mutlipleChoiceQuestion = new MultipleChoiceQuestion(questionId, groupId, creatorUserId, questionText, deadlineInUtc);
+      var multipleChoiceQuestion = new MultipleChoiceQuestion(questionId, groupId, creatorUserId, questionText, deadlineInUtc);
 
-      foreach (var answerOption in answerOptions)
+      foreach (var answerOption in options)
       {
-        mutlipleChoiceQuestion._answerOptions.Add(new AnswerOption(Guid.NewGuid(), questionId, answerOption));
+        multipleChoiceQuestion._answerOptions.Add(new AnswerOption(Guid.NewGuid(), questionId, answerOption));
       }
 
-      return mutlipleChoiceQuestion;
+      return multipleChoiceQuestion;
     }
 
     public void AddAnswerOption(string answerText, bool hasPredictions)
     {
-      EnsureAnswerOptionsCanBeModified(hasPredictions);
+      EnsureCanBeEdited(hasPredictions);
+
+      if (_answerOptions.Count >= MaxAnswerOptionCount)
+      {
+        throw new InvalidOperationException($"A multiple-choice question cannot have more than {MaxAnswerOptionCount} answer options.");
+      }
+
       ValidateAnswerOptionText(answerText);
-      EnsureNewAnswerOptionIsUnique(answerText);
+      EnsureAnswerOptionIsUnique(answerText);
 
       _answerOptions.Add(new AnswerOption(Guid.NewGuid(), Id, answerText));
     }
 
     public void ChangeAnswerOption(Guid answerOptionId, string newAnswerText, bool hasPredictions)
     {
-      EnsureAnswerOptionsCanBeModified(hasPredictions);
+      EnsureCanBeEdited(hasPredictions);
 
       if (answerOptionId == Guid.Empty)
       {
@@ -52,60 +62,67 @@
 
       var matchingOption = _answerOptions.FirstOrDefault(answerOption => answerOption.Id == answerOptionId) ?? throw new InvalidOperationException("An answer option with the provided ID has not been found");
 
-      if (_answerOptions.Any(option => option.Id != answerOptionId && string.Equals(option.Text, newAnswerText.Trim(), StringComparison.OrdinalIgnoreCase)))
-      {
-        throw new ArgumentException("An answer option with this text already exists", nameof(newAnswerText));
-      }
+      EnsureAnswerOptionIsUnique(newAnswerText, answerOptionId);
 
       matchingOption.ChangeText(newAnswerText);
     }
 
     public void DeleteAnswerOption(Guid answerOptionId, bool hasPredictions)
     {
-      EnsureAnswerOptionsCanBeModified(hasPredictions);
+      EnsureCanBeEdited(hasPredictions);
 
       if (answerOptionId == Guid.Empty)
       {
         throw new ArgumentException("The ID of the answer option to delete cannot be empty", nameof(answerOptionId));
       }
 
-      if (_answerOptions.Count <= 2)
+      if (_answerOptions.Count <= MinAnswerOptionCount)
       {
-        throw new InvalidOperationException("Each multiple choice question must have at least 2 answer options.");
+        throw new InvalidOperationException($"Each multiple choice question must have at least {MinAnswerOptionCount} answer options.");
       }
 
       var matchingOption = _answerOptions.FirstOrDefault(answerOption => answerOption.Id == answerOptionId) ?? throw new InvalidOperationException("An answer option with the provided ID has not been found");
 
       _answerOptions.Remove(matchingOption);
     }
+
     public void Resolve(Guid correctAnswerOptionId)
     {
       EnsureCanBeResolved();
 
-      var matchingOption = _answerOptions.FirstOrDefault(answerOption => answerOption.Id == correctAnswerOptionId) ?? throw new InvalidOperationException("An answer option with the provided ID has not been found");
+      if (correctAnswerOptionId == Guid.Empty)
+      {
+        throw new ArgumentException("The ID of the correct answer option cannot be empty", nameof(correctAnswerOptionId));
+      }
+
+      if (!_answerOptions.Any(answerOption => answerOption.Id == correctAnswerOptionId))
+      {
+        throw new InvalidOperationException("An answer option with the provided ID has not been found");
+      }
 
       CorrectAnswerOptionId = correctAnswerOptionId;
     }
 
-    private void EnsureAnswerOptionsCanBeModified(bool hasPredictions)
+    private void EnsureAnswerOptionIsUnique(string answerOptionText, Guid? optionIdToExclude = null)
     {
-      if (hasPredictions) throw new InvalidOperationException("Answer options cannot be modified if predictions were already submitted");
+      var trimmedText = answerOptionText.Trim();
 
-      if (DateTimeOffset.UtcNow >= DeadlineInUtc) throw new InvalidOperationException("Answer options cannot be modified after the prediction submission deadline has passed");
-    }
-    private void EnsureNewAnswerOptionIsUnique(string answerOption)
-    {
-      if (_answerOptions.Any(option => string.Equals(option.Text, answerOption.Trim(), StringComparison.OrdinalIgnoreCase)))
+      if (_answerOptions.Any(option => option.Id != optionIdToExclude && string.Equals(option.Text, trimmedText, StringComparison.OrdinalIgnoreCase)))
       {
-        throw new ArgumentException("An answer option with this text already exists", nameof(answerOption));
+        throw new ArgumentException("An answer option with this text already exists", nameof(answerOptionText));
       }
     }
 
     private static void EnsureInitialAnswerOptionCountAndUniqueness(IReadOnlyCollection<string> answerOptions)
     {
-      if (answerOptions.Count < 2) //TODO: Move to consts
+      if (answerOptions.Count < MinAnswerOptionCount)
       {
-        throw new ArgumentException("A multiple-choice question requires at least 2 answer options to be provided", nameof(answerOptions));
+        throw new ArgumentException($"A multiple-choice question requires at least {MinAnswerOptionCount} answer options to be provided", nameof(answerOptions));
+      }
+
+      if (answerOptions.Count > MaxAnswerOptionCount)
+      {
+        throw new ArgumentException($"A multiple-choice question cannot have more than {MaxAnswerOptionCount} answer options", nameof(answerOptions));
       }
 
       foreach (var answerOption in answerOptions)
@@ -122,11 +139,8 @@
     }
 
     private static void ValidateAnswerOptionText(string answerOptionText)
-    { 
-      if (string.IsNullOrWhiteSpace(answerOptionText))
-      {
-        throw new ArgumentException("Answer option cannot be empty or white-space only", nameof(answerOptionText));
-      }
+    {
+      AnswerOption.ValidateText(answerOptionText);
     }
   }
 }
