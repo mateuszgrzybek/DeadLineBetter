@@ -1,5 +1,4 @@
 ﻿using DeadLineBetter.Domain.Entities.Questions;
-using DeadLineBetter.Domain.Enums;
 
 namespace DeadLineBetter.Domain.Entities.Predictions
 {
@@ -9,29 +8,29 @@ namespace DeadLineBetter.Domain.Entities.Predictions
 
     private NumericPrediction() { }
 
-    private NumericPrediction(Guid id, NumericQuestion question, Guid userId, decimal value) : base(id, question, userId)
+    private NumericPrediction(Guid id, NumericQuestion question, Guid userId, decimal value, TimeProvider timeProvider) : base(id, question, userId, timeProvider)
     {
       Value = value;
     }
 
-    public static NumericPrediction Create(NumericQuestion question, Guid userId, decimal value)
+    public static NumericPrediction Create(NumericQuestion question, Guid userId, decimal value, TimeProvider timeProvider)
     {
-      return new NumericPrediction(Guid.NewGuid(), question, userId, value);
+      return new NumericPrediction(Guid.NewGuid(), question, userId, value, timeProvider);
     }
 
-    public void ChangeAnswer(NumericQuestion question, decimal value)
+    public void ChangeAnswer(NumericQuestion question, decimal value, TimeProvider timeProvider)
     {
-      EnsureCanBeChanged(question);
+      EnsureCanBeChanged(question, timeProvider);
 
       Value = value;
-      MarkUpdated();
+      MarkUpdated(timeProvider);
     }
 
     public bool IsCorrect(NumericQuestion question)
     {
       EnsureBelongsTo(question);
 
-      return question.State == QuestionState.Resolved && question.CorrectAnswer == Value;
+      return question.IsResolved && question.CorrectAnswer == Value;
     }
   }
 }

@@ -12,9 +12,9 @@
 
     private MultipleChoiceQuestion() { }
 
-    private MultipleChoiceQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc) : base(id, groupId, creatorUserId, questionText, deadlineInUtc) { }
+    private MultipleChoiceQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, TimeProvider timeProvider) : base(id, groupId, creatorUserId, questionText, deadlineInUtc, timeProvider) { }
 
-    public static MultipleChoiceQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, IEnumerable<string> answerOptions)
+    public static MultipleChoiceQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, IEnumerable<string> answerOptions, TimeProvider timeProvider)
     {
       ArgumentNullException.ThrowIfNull(answerOptions);
 
@@ -24,7 +24,7 @@
 
       var questionId = Guid.NewGuid();
 
-      var multipleChoiceQuestion = new MultipleChoiceQuestion(questionId, groupId, creatorUserId, questionText, deadlineInUtc);
+      var multipleChoiceQuestion = new MultipleChoiceQuestion(questionId, groupId, creatorUserId, questionText, deadlineInUtc, timeProvider);
 
       foreach (var answerOption in options)
       {
@@ -34,9 +34,9 @@
       return multipleChoiceQuestion;
     }
 
-    public void AddAnswerOption(string answerText, bool hasPredictions)
+    public void AddAnswerOption(string answerText, bool hasPredictions, TimeProvider timeProvider)
     {
-      EnsureCanBeEdited(hasPredictions);
+      EnsureCanBeEdited(hasPredictions, timeProvider);
 
       if (_answerOptions.Count >= MaxAnswerOptionCount)
       {
@@ -49,9 +49,9 @@
       _answerOptions.Add(new AnswerOption(Guid.NewGuid(), Id, answerText));
     }
 
-    public void ChangeAnswerOption(Guid answerOptionId, string newAnswerText, bool hasPredictions)
+    public void ChangeAnswerOption(Guid answerOptionId, string newAnswerText, bool hasPredictions, TimeProvider timeProvider)
     {
-      EnsureCanBeEdited(hasPredictions);
+      EnsureCanBeEdited(hasPredictions, timeProvider);
 
       if (answerOptionId == Guid.Empty)
       {
@@ -67,9 +67,9 @@
       matchingOption.ChangeText(newAnswerText);
     }
 
-    public void DeleteAnswerOption(Guid answerOptionId, bool hasPredictions)
+    public void DeleteAnswerOption(Guid answerOptionId, bool hasPredictions, TimeProvider timeProvider)
     {
-      EnsureCanBeEdited(hasPredictions);
+      EnsureCanBeEdited(hasPredictions, timeProvider);
 
       if (answerOptionId == Guid.Empty)
       {
@@ -86,9 +86,9 @@
       _answerOptions.Remove(matchingOption);
     }
 
-    public void Resolve(Guid correctAnswerOptionId)
+    public void Resolve(Guid correctAnswerOptionId, TimeProvider timeProvider)
     {
-      EnsureCanBeResolved();
+      EnsureCanBeResolved(timeProvider);
 
       if (correctAnswerOptionId == Guid.Empty)
       {

@@ -5,4 +5,7 @@
     <Project Path="I:/Repos/DeadLineBetter/DeadLineBetter.Api/DeadLineBetter.Api.csproj" />
     <Project Path="I:/Repos/DeadLineBetter/DeadLineBetter.Infrastructure/DeadLineBetter.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="DeadLineBetter.Domain.Tests/DeadLineBetter.Domain.Tests.csproj" />
+  </Folder>
 </Solution>

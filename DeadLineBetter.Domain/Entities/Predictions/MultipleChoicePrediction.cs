@@ -1,5 +1,4 @@
 ﻿using DeadLineBetter.Domain.Entities.Questions;
-using DeadLineBetter.Domain.Enums;
 
 namespace DeadLineBetter.Domain.Entities.Predictions
 {
@@ -9,29 +8,29 @@ namespace DeadLineBetter.Domain.Entities.Predictions
 
     private MultipleChoicePrediction() { }
 
-    private MultipleChoicePrediction(Guid id, MultipleChoiceQuestion question, Guid userId, Guid answerOptionId) : base(id, question, userId)
+    private MultipleChoicePrediction(Guid id, MultipleChoiceQuestion question, Guid userId, Guid answerOptionId, TimeProvider timeProvider) : base(id, question, userId, timeProvider)
     {
       AnswerOptionId = ValidateAnswerOption(question, answerOptionId);
     }
 
-    public static MultipleChoicePrediction Create(MultipleChoiceQuestion question, Guid userId, Guid answerOptionId)
+    public static MultipleChoicePrediction Create(MultipleChoiceQuestion question, Guid userId, Guid answerOptionId, TimeProvider timeProvider)
     {
-      return new MultipleChoicePrediction(Guid.NewGuid(), question, userId, answerOptionId);
+      return new MultipleChoicePrediction(Guid.NewGuid(), question, userId, answerOptionId, timeProvider);
     }
 
-    public void ChangeAnswer(MultipleChoiceQuestion question, Guid answerOptionId)
+    public void ChangeAnswer(MultipleChoiceQuestion question, Guid answerOptionId, TimeProvider timeProvider)
     {
-      EnsureCanBeChanged(question);
+      EnsureCanBeChanged(question, timeProvider);
 
       AnswerOptionId = ValidateAnswerOption(question, answerOptionId);
-      MarkUpdated();
+      MarkUpdated(timeProvider);
     }
 
     public bool IsCorrect(MultipleChoiceQuestion question)
     {
       EnsureBelongsTo(question);
 
-      return question.State == QuestionState.Resolved && question.CorrectAnswerOptionId == AnswerOptionId;
+      return question.IsResolved && question.CorrectAnswerOptionId == AnswerOptionId;
     }
 
     private static Guid ValidateAnswerOption(MultipleChoiceQuestion question, Guid answerOptionId)

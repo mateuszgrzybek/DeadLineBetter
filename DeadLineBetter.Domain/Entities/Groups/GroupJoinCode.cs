@@ -9,7 +9,7 @@
 
     private GroupJoinCode() { }
 
-    internal GroupJoinCode(Guid groupId, string codeHash, string encryptedCode)
+    internal GroupJoinCode(Guid groupId, string codeHash, string encryptedCode, TimeProvider timeProvider)
     {
       if (groupId == Guid.Empty)
       {
@@ -18,21 +18,23 @@
 
       ArgumentException.ThrowIfNullOrWhiteSpace(codeHash);
       ArgumentException.ThrowIfNullOrWhiteSpace(encryptedCode);
+      ArgumentNullException.ThrowIfNull(timeProvider);
 
       GroupId = groupId;
       CodeHash = codeHash;
       EncryptedCode = encryptedCode;
-      CreatedAtUtc = DateTimeOffset.UtcNow;
+      CreatedAtUtc = timeProvider.GetUtcNow();
     }
 
-    internal void UpdateJoinCode(string codeHash, string encryptedCode)
+    internal void UpdateJoinCode(string codeHash, string encryptedCode, TimeProvider timeProvider)
     {
       ArgumentException.ThrowIfNullOrWhiteSpace(codeHash);
       ArgumentException.ThrowIfNullOrWhiteSpace(encryptedCode);
+      ArgumentNullException.ThrowIfNull(timeProvider);
 
       CodeHash = codeHash;
       EncryptedCode = encryptedCode;
-      CreatedAtUtc = DateTimeOffset.UtcNow;
+      CreatedAtUtc = timeProvider.GetUtcNow();
     }
   }
 }

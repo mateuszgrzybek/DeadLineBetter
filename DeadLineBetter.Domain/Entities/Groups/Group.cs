@@ -23,7 +23,7 @@ namespace DeadLineBetter.Domain.Entities.Groups
       Name = ValidateName(name);
     }
 
-    public static Group Create(string name, Guid creatorUserId, string codeHash, string encryptedCode)
+    public static Group Create(string name, Guid creatorUserId, string codeHash, string encryptedCode, TimeProvider timeProvider)
     {
       if (creatorUserId  == Guid.Empty)
       {
@@ -36,14 +36,14 @@ namespace DeadLineBetter.Domain.Entities.Groups
         new GroupMembership(group.Id, creatorUserId, GroupRole.Organizer)
       );
 
-      group.JoinCode = new GroupJoinCode(group.Id, codeHash, encryptedCode);
+      group.JoinCode = new GroupJoinCode(group.Id, codeHash, encryptedCode, timeProvider);
 
       return group;
     }
 
-    public void RegenerateJoinCode(string codeHash, string encryptedCode)
+    public void RegenerateJoinCode(string codeHash, string encryptedCode, TimeProvider timeProvider)
     {
-      JoinCode.UpdateJoinCode(codeHash, encryptedCode);
+      JoinCode.UpdateJoinCode(codeHash, encryptedCode, timeProvider);
     }
 
     public void Rename(string newName)

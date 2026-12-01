@@ -17,19 +17,9 @@ namespace DeadLineBetter.Domain.Entities.Questions
     public bool IsCancelled => CancelledAtUtc.HasValue;
     public abstract bool IsResolved { get; }
 
-    public QuestionState State
-    {
-      get
-      {
-        if (IsCancelled) return QuestionState.Cancelled;
-        if (IsResolved) return QuestionState.Resolved;
-        return DateTimeOffset.UtcNow >= DeadlineInUtc ? QuestionState.Locked : QuestionState.Open;
-      }
-    }
-
     protected Question() { }
 
-    internal Question(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc)
+    internal Question(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, TimeProvider timeProvider)
     {
       if (id == Guid.Empty)
       {
@@ -46,7 +36,9 @@ namespace DeadLineBetter.Domain.Entities.Questions
         throw new ArgumentException("Creator user ID cannot be empty.", nameof(creatorUserId));
       }
 
-      var utcNow = DateTimeOffset.UtcNow;
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
+      var utcNow = timeProvider.GetUtcNow();
 
       Id = id;
       GroupId = groupId;
@@ -56,22 +48,33 @@ namespace DeadLineBetter.Domain.Entities.Questions
       CreatedAtUtc = utcNow;
     }
 
-    public void ChangeQuestionText(string newQuestionText, bool hasPredictions)
+    public QuestionState GetState(TimeProvider timeProvider)
     {
-      EnsureCanBeEdited(hasPredictions);
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
+      if (IsCancelled) return QuestionState.Cancelled;
+      if (IsResolved) return QuestionState.Resolved;
+      return timeProvider.GetUtcNow() >= DeadlineInUtc ? QuestionState.Locked : QuestionState.Open;
+    }
+
+    public void ChangeQuestionText(string newQuestionText, bool hasPredictions, TimeProvider timeProvider)
+    {
+      EnsureCanBeEdited(hasPredictions, timeProvider);
 
       QuestionText = ValidateQuestionText(newQuestionText);
     }
 
-    public void ChangeDeadline(DateTimeOffset newDeadlineInUtc, bool hasPredictions)
+    public void ChangeDeadline(DateTimeOffset newDeadlineInUtc, bool hasPredictions, TimeProvider timeProvider)
     {
-      EnsureCanBeEdited(hasPredictions);
+      EnsureCanBeEdited(hasPredictions, timeProvider);
 
-      DeadlineInUtc = ValidateDeadline(newDeadlineInUtc, DateTimeOffset.UtcNow);
+      DeadlineInUtc = ValidateDeadline(newDeadlineInUtc, timeProvider.GetUtcNow());
     }
 
-    public void Cancel()
+    public void Cancel(TimeProvider timeProvider)
     {
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
       if (IsCancelled)
       {
         throw new InvalidOperationException("The question has already been cancelled.");
@@ -82,11 +85,13 @@ namespace DeadLineBetter.Domain.Entities.Questions
         throw new InvalidOperationException("Resolved questions cannot be cancelled.");
       }
 
-      CancelledAtUtc = DateTimeOffset.UtcNow;
+      CancelledAtUtc = timeProvider.GetUtcNow();
     }
 
-    public void EnsureCanBeEdited(bool hasPredictions)
+    public void EnsureCanBeEdited(bool hasPredictions, TimeProvider timeProvider)
     {
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
       if (IsCancelled)
       {
         throw new InvalidOperationException("Cancelled questions cannot be edited.");
@@ -97,26 +102,31 @@ namespace DeadLineBetter.Domain.Entities.Questions
         throw new InvalidOperationException("Questions with predictions cannot be edited.");
       }
 
-      if (DateTimeOffset.UtcNow >= DeadlineInUtc)
+      if (timeProvider.GetUtcNow() >= DeadlineInUtc)
       {
         throw new InvalidOperationException("Questions cannot be edited after their deadline.");
       }
     }
-    public void EnsureCanBeDeleted(bool hasPredictions)
+
+    public void EnsureCanBeDeleted(bool hasPredictions, TimeProvider timeProvider)
     {
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
       if (hasPredictions) throw new InvalidOperationException("Questions with predictions cannot be deleted.");
 
-      if (DateTimeOffset.UtcNow >= DeadlineInUtc) throw new InvalidOperationException("Questions cannot be deleted after their deadline.");
+      if (timeProvider.GetUtcNow() >= DeadlineInUtc) throw new InvalidOperationException("Questions cannot be deleted after their deadline.");
     }
 
-    protected void EnsureCanBeResolved()
+    protected void EnsureCanBeResolved(TimeProvider timeProvider)
     {
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
       if (IsCancelled)
       {
         throw new InvalidOperationException("Cancelled questions cannot be resolved.");
       }
 
-      if (DateTimeOffset.UtcNow < DeadlineInUtc)
+      if (timeProvider.GetUtcNow() < DeadlineInUtc)
       {
         throw new InvalidOperationException("Questions can only be resolved after their deadline.");
       }

@@ -13,7 +13,7 @@ namespace DeadLineBetter.Domain.Entities.Predictions
 
     protected Prediction() { }
 
-    internal Prediction(Guid id, Question question, Guid userId)
+    internal Prediction(Guid id, Question question, Guid userId, TimeProvider timeProvider)
     {
       if (id == Guid.Empty)
       {
@@ -27,9 +27,11 @@ namespace DeadLineBetter.Domain.Entities.Predictions
         throw new ArgumentException("User ID cannot be empty.", nameof(userId));
       }
 
-      EnsureQuestionAcceptsPredictions(question);
+      ArgumentNullException.ThrowIfNull(timeProvider);
 
-      var utcNow = DateTimeOffset.UtcNow;
+      EnsureQuestionAcceptsPredictions(question, timeProvider);
+
+      var utcNow = timeProvider.GetUtcNow();
 
       Id = id;
       QuestionId = question.Id;
@@ -38,10 +40,12 @@ namespace DeadLineBetter.Domain.Entities.Predictions
       UpdatedAtUtc = utcNow;
     }
 
-    protected void EnsureCanBeChanged(Question question)
+    protected void EnsureCanBeChanged(Question question, TimeProvider timeProvider)
     {
+      ArgumentNullException.ThrowIfNull(timeProvider);
+
       EnsureBelongsTo(question);
-      EnsureQuestionAcceptsPredictions(question);
+      EnsureQuestionAcceptsPredictions(question, timeProvider);
     }
 
     protected void EnsureBelongsTo(Question question)
@@ -54,14 +58,14 @@ namespace DeadLineBetter.Domain.Entities.Predictions
       }
     }
 
-    protected void MarkUpdated()
+    protected void MarkUpdated(TimeProvider timeProvider)
     {
-      UpdatedAtUtc = DateTimeOffset.UtcNow;
+      UpdatedAtUtc = timeProvider.GetUtcNow();
     }
 
-    private static void EnsureQuestionAcceptsPredictions(Question question)
+    private static void EnsureQuestionAcceptsPredictions(Question question, TimeProvider timeProvider)
     {
-      var state = question.State;
+      var state = question.GetState(timeProvider);
 
       if (state == QuestionState.Cancelled)
       {
