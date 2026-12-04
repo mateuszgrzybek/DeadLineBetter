@@ -4,6 +4,8 @@ namespace DeadLineBetter.Domain.Entities.Groups
 {
   public sealed class Group
   {
+    public const int MaxNameLength = 100;
+
     public Guid Id { get; private set; }
     public string Name { get; private set; } = string.Empty;
     public GroupJoinCode JoinCode { get; private set; } = null!;
@@ -144,9 +146,9 @@ namespace DeadLineBetter.Domain.Entities.Groups
 
       var trimmedName = name.Trim();
 
-      if (trimmedName.Length < 1 || trimmedName.Length > 100)
+      if (trimmedName.Length < 1 || trimmedName.Length > MaxNameLength)
       {
-        throw new ArgumentException("Group name has to be between 1 and 100 characters long.", nameof(name));
+        throw new ArgumentException($"Group name has to be between 1 and {MaxNameLength} characters long.", nameof(name));
       }
 
       return trimmedName;

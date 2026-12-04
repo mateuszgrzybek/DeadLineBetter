@@ -19,7 +19,7 @@ namespace DeadLineBetter.Domain.Entities.Questions
 
     protected Question() { }
 
-    internal Question(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, TimeProvider timeProvider)
+    internal Question(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadline, TimeProvider timeProvider)
     {
       if (id == Guid.Empty)
       {
@@ -44,7 +44,7 @@ namespace DeadLineBetter.Domain.Entities.Questions
       GroupId = groupId;
       CreatorUserId = creatorUserId;
       QuestionText = ValidateQuestionText(questionText);
-      DeadlineInUtc = ValidateDeadline(deadlineInUtc, utcNow);
+      DeadlineInUtc = ValidateDeadline(deadline, utcNow);
       CreatedAtUtc = utcNow;
     }
 
@@ -64,11 +64,11 @@ namespace DeadLineBetter.Domain.Entities.Questions
       QuestionText = ValidateQuestionText(newQuestionText);
     }
 
-    public void ChangeDeadline(DateTimeOffset newDeadlineInUtc, bool hasPredictions, TimeProvider timeProvider)
+    public void ChangeDeadline(DateTimeOffset newDeadline, bool hasPredictions, TimeProvider timeProvider)
     {
       EnsureCanBeEdited(hasPredictions, timeProvider);
 
-      DeadlineInUtc = ValidateDeadline(newDeadlineInUtc, timeProvider.GetUtcNow());
+      DeadlineInUtc = ValidateDeadline(newDeadline, timeProvider.GetUtcNow());
     }
 
     public void Cancel(TimeProvider timeProvider)
@@ -149,14 +149,14 @@ namespace DeadLineBetter.Domain.Entities.Questions
       return trimmedQuestionText;
     }
 
-    private static DateTimeOffset ValidateDeadline(DateTimeOffset deadlineInUtc, DateTimeOffset utcNow)
+    private static DateTimeOffset ValidateDeadline(DateTimeOffset deadline, DateTimeOffset utcNow)
     {
-      if (deadlineInUtc <= utcNow)
+      if (deadline <= utcNow)
       {
-        throw new ArgumentException("Question deadline must be in the future from now", nameof(deadlineInUtc));
+        throw new ArgumentException("Question deadline must be in the future from now", nameof(deadline));
       }
 
-      return deadlineInUtc;
+      return deadline.ToUniversalTime();
     }
   }
 }

@@ -52,6 +52,17 @@ namespace DeadLineBetter.Domain.Tests.Entities.Questions
     }
 
     [Fact]
+    public void Create_DeadlineWithOffset_StoredAsUtcInstant()
+    {
+      var deadline = new DateTimeOffset(2026, 1, 2, 18, 0, 0, TimeSpan.FromHours(1));
+
+      var question = NumericQuestion.Create(Guid.NewGuid(), Guid.NewGuid(), "How many?", deadline, _time);
+
+      Assert.Equal(TimeSpan.Zero, question.DeadlineInUtc.Offset);
+      Assert.Equal(new DateTimeOffset(2026, 1, 2, 17, 0, 0, TimeSpan.Zero), question.DeadlineInUtc);
+    }
+
+    [Fact]
     public void GetState_AfterDeadline_IsLocked()
     {
       var question = CreateQuestion();
@@ -128,6 +139,18 @@ namespace DeadLineBetter.Domain.Tests.Entities.Questions
       question.ChangeDeadline(newDeadline, hasPredictions: false, _time);
 
       Assert.Equal(newDeadline, question.DeadlineInUtc);
+    }
+
+    [Fact]
+    public void ChangeDeadline_WithOffset_StoredAsUtcInstant()
+    {
+      var question = CreateQuestion();
+      var newDeadline = new DateTimeOffset(2026, 1, 5, 9, 30, 0, TimeSpan.FromHours(-5));
+
+      question.ChangeDeadline(newDeadline, hasPredictions: false, _time);
+
+      Assert.Equal(TimeSpan.Zero, question.DeadlineInUtc.Offset);
+      Assert.Equal(new DateTimeOffset(2026, 1, 5, 14, 30, 0, TimeSpan.Zero), question.DeadlineInUtc);
     }
 
     [Fact]

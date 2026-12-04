@@ -7,11 +7,11 @@
 
     private NumericQuestion() { }
 
-    private NumericQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, TimeProvider timeProvider) : base(id, groupId, creatorUserId, questionText, deadlineInUtc, timeProvider) { }
+    private NumericQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadline, TimeProvider timeProvider) : base(id, groupId, creatorUserId, questionText, deadline, timeProvider) { }
 
-    public static NumericQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, TimeProvider timeProvider)
+    public static NumericQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadline, TimeProvider timeProvider)
     {
-      return new NumericQuestion(Guid.NewGuid(), groupId, creatorUserId, questionText, deadlineInUtc, timeProvider);
+      return new NumericQuestion(Guid.NewGuid(), groupId, creatorUserId, questionText, deadline, timeProvider);
     }
 
     public void Resolve(decimal correctAnswer, TimeProvider timeProvider)

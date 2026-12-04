@@ -12,9 +12,9 @@
 
     private MultipleChoiceQuestion() { }
 
-    private MultipleChoiceQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, TimeProvider timeProvider) : base(id, groupId, creatorUserId, questionText, deadlineInUtc, timeProvider) { }
+    private MultipleChoiceQuestion(Guid id, Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadline, TimeProvider timeProvider) : base(id, groupId, creatorUserId, questionText, deadline, timeProvider) { }
 
-    public static MultipleChoiceQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadlineInUtc, IEnumerable<string> answerOptions, TimeProvider timeProvider)
+    public static MultipleChoiceQuestion Create(Guid groupId, Guid creatorUserId, string questionText, DateTimeOffset deadline, IEnumerable<string> answerOptions, TimeProvider timeProvider)
     {
       ArgumentNullException.ThrowIfNull(answerOptions);
 
@@ -24,7 +24,7 @@
 
       var questionId = Guid.NewGuid();
 
-      var multipleChoiceQuestion = new MultipleChoiceQuestion(questionId, groupId, creatorUserId, questionText, deadlineInUtc, timeProvider);
+      var multipleChoiceQuestion = new MultipleChoiceQuestion(questionId, groupId, creatorUserId, questionText, deadline, timeProvider);
 
       foreach (var answerOption in options)
       {
